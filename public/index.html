@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Page Pulse — Instant URL Audit</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --panel: #14171c;
+    --border: #262b33;
+    --text: #e8eaed;
+    --muted: #8a919c;
+    --accent: #5eead4;
+    --danger: #f87171;
+    --warn: #fbbf24;
+    --good: #4ade80;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  main {
+    flex: 1;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 48px 20px;
+  }
+  h1 {
+    font-size: 28px;
+    margin-bottom: 4px;
+    letter-spacing: -0.02em;
+  }
+  .subtitle {
+    color: var(--muted);
+    margin-bottom: 32px;
+    font-size: 15px;
+  }
+  form {
+    display: flex;
+    gap: 8px;
+  }
+  input[type="text"] {
+    flex: 1;
+    padding: 12px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  button {
+    padding: 12px 20px;
+    border-radius: 8px;
+    border: none;
+    background: var(--accent);
+    color: #06201c;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: 0.6; cursor: not-allowed; }
+  button:hover:not(:disabled) { filter: brightness(1.05); }
+
+  #status { margin-top: 20px; font-size: 14px; color: var(--muted); }
+  #status.error { color: var(--danger); }
+
+  .report {
+    margin-top: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    display: none;
+  }
+  .report.visible { display: block; }
+  .report-url {
+    font-size: 13px;
+    color: var(--muted);
+    word-break: break-all;
+    margin-bottom: 16px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .metric {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .metric .label {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+  .metric .value {
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .metric .value.status-good { color: var(--good); }
+  .metric .value.status-warn { color: var(--warn); }
+  .metric .value.status-bad { color: var(--danger); }
+
+  .full-row { grid-column: 1 / -1; }
+  .text-value { font-size: 14px; font-weight: 400; line-height: 1.4; }
+
+  footer {
+    text-align: center;
+    padding: 20px;
+    font-size: 13px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Page Pulse</h1>
+  <p class="subtitle">Paste any URL. Get an instant health &amp; SEO snapshot — status, speed, title, meta, headings, images, word count.</p>
+
+  <form id="audit-form">
+    <input type="text" id="url-input" placeholder="https://example.com" required autocomplete="off" />
+    <button type="submit" id="submit-btn">Audit</button>
+  </form>
+
+  <div id="status"></div>
+
+  <section class="report" id="report">
+    <div class="report-url" id="report-url"></div>
+    <div class="grid">
+      <div class="metric">
+        <div class="label">HTTP Status</div>
+        <div class="value" id="m-status"></div>
+      </div>
+      <div class="metric">
+        <div class="label">Response Time</div>
+        <div class="value" id="m-time"></div>
+      </div>
+      <div class="metric full-row">
+        <div class="label">Title</div>
+        <div class="value text-value" id="m-title"></div>
+      </div>
+      <div class="metric full-row">
+        <div class="label">Meta Description</div>
+        <div class="value text-value" id="m-meta"></div>
+      </div>
+      <div class="metric">
+        <div class="label">H1 Count</div>
+        <div class="value" id="m-h1"></div>
+      </div>
+      <div class="metric">
+        <div class="label">Images Missing Alt</div>
+        <div class="value" id="m-alt"></div>
+      </div>
+      <div class="metric">
+        <div class="label">Total Images</div>
+        <div class="value" id="m-images"></div>
+      </div>
+      <div class="metric">
+        <div class="label">Word Count</div>
+        <div class="value" id="m-words"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Built for Digital Heroes Training Task — <a href="https://digitalheroesco.com" target="_blank" rel="noopener">digitalheroesco.com</a>
+</footer>
+
+<script>
+  const form = document.getElementById('audit-form');
+  const input = document.getElementById('url-input');
+  const submitBtn = document.getElementById('submit-btn');
+  const statusEl = document.getElementById('status');
+  const reportEl = document.getElementById('report');
+
+  function setStatus(text, isError = false) {
+    statusEl.textContent = text;
+    statusEl.className = isError ? 'error' : '';
+  }
+
+  function statusClass(httpStatus) {
+    if (httpStatus >= 200 && httpStatus < 300) return 'status-good';
+    if (httpStatus >= 300 && httpStatus < 400) return 'status-warn';
+    return 'status-bad';
+  }
+
+  function renderReport(r) {
+    document.getElementById('report-url').textContent = r.url;
+    const statusEl2 = document.getElementById('m-status');
+    statusEl2.textContent = r.httpStatus;
+    statusEl2.className = 'value ' + statusClass(r.httpStatus);
+
+    document.getElementById('m-time').textContent = r.responseTimeMs + ' ms';
+    document.getElementById('m-title').textContent = r.title || '(none found)';
+    document.getElementById('m-meta').textContent = r.metaDescription || '(none found)';
+    document.getElementById('m-h1').textContent = r.h1Count;
+
+    const altEl = document.getElementById('m-alt');
+    altEl.textContent = r.imagesMissingAlt;
+    altEl.className = 'value ' + (r.imagesMissingAlt > 0 ? 'status-warn' : 'status-good');
+
+    document.getElementById('m-images').textContent = r.totalImages;
+    document.getElementById('m-words').textContent = r.wordCount.toLocaleString();
+
+    reportEl.classList.add('visible');
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = input.value.trim();
+    if (!url) return;
+
+    submitBtn.disabled = true;
+    reportEl.classList.remove('visible');
+    setStatus('Auditing ' + url + ' …');
+
+    try {
+      const res = await fetch('/api/audit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        setStatus(data.message || 'Something went wrong.', true);
+        return;
+      }
+
+      setStatus('Done.');
+      renderReport(data);
+    } catch (err) {
+      setStatus('Network error — could not reach the server.', true);
+    } finally {
+      submitBtn.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>
